@@ -1,0 +1,46 @@
+name: XAU Live Scanner
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_test:
+        description: 'Force-send a Telegram test alert (even on weekends or without a fresh 6m signal)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: xau-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: package.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Run XAU Live Scanner
+        env:
+          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
+          FORCE_TEST: ${{ github.event.inputs.force_test || 'false' }}
+        run: npx tsx scripts/runGithubScan.ts

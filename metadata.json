@@ -1,0 +1,6 @@
+{
+  "name": "XAU-INST-FLOW",
+  "description": "Institutional intraday Gold (XAU/USD) analytics, non-repainting v8.0 strategy backtester, trade journal, and live Telegram signal scanner PWA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

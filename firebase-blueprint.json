@@ -1,0 +1,638 @@
+{
+  "entities": {
+    "StrategySettings": {
+      "title": "StrategySettings",
+      "description": "Persisted XAU-INST-FLOW v8.0 preset and Step 1 strategy overrides synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "preset": {
+          "type": "string",
+          "enum": ["balanced", "sniper", "ultra"]
+        },
+        "minAdx": {
+          "type": "number"
+        },
+        "maxEma20StretchAtr": {
+          "type": "number"
+        },
+        "rsiBullMax": {
+          "type": "number"
+        },
+        "rsiBearMin": {
+          "type": "number"
+        },
+        "minCloseConviction": {
+          "type": "number"
+        },
+        "minReclaimBodyRatio": {
+          "type": "number"
+        },
+        "minVolActivity": {
+          "type": "number"
+        },
+        "maxSpikeAtr": {
+          "type": "number"
+        },
+        "slMinDollars": {
+          "type": "number"
+        },
+        "maxLondonSignals": {
+          "type": "number"
+        },
+        "maxNySignals": {
+          "type": "number"
+        },
+        "maxDailySignals": {
+          "type": "number"
+        },
+        "dailyLossBreakerR": {
+          "type": "number"
+        },
+        "spreadTier": {
+          "type": "number",
+          "enum": [1, 2, 3]
+        },
+        "londonStart": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "londonEnd": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "nyStart": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "nyEnd": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "autoFlatNy": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "vwapWeighting": {
+          "type": "string",
+          "enum": ["range_proxy", "equal"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "preset",
+        "minAdx",
+        "maxEma20StretchAtr",
+        "rsiBullMax",
+        "rsiBearMin",
+        "minCloseConviction",
+        "minReclaimBodyRatio",
+        "minVolActivity",
+        "maxSpikeAtr",
+        "maxLondonSignals",
+        "maxNySignals",
+        "maxDailySignals",
+        "dailyLossBreakerR",
+        "spreadTier",
+        "londonStart",
+        "londonEnd",
+        "nyStart",
+        "nyEnd",
+        "autoFlatNy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScannerState": {
+      "title": "ScannerState",
+      "description": "Automated cron scanner deduplication state and last 10 scan outcomes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastAlertedBarTime": {
+          "type": "number"
+        },
+        "lastScanAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "lastRegime": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastScanResult": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "recentAlerts": {
+          "type": "array",
+          "description": "Bounded list of up to 10 most recent scanner logs."
+        },
+        "activeSignal": {
+          "type": "object",
+          "description": "Currently active live XAU/USD signal being tracked for TP1, TP2, BE+, SL, and EOD Auto-Flat lifecycle alerts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "lastAlertedBarTime",
+        "lastScanAt",
+        "lastRegime",
+        "lastScanResult",
+        "recentAlerts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Manual intraday Gold trade note and review entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tradeId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["CALL", "PUT"]
+        },
+        "session": {
+          "type": "string",
+          "enum": ["LONDON", "NY AM"]
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "outcomeR": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "direction",
+        "session",
+        "entryPrice",
+        "outcomeR",
+        "title",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlertState": {
+      "title": "AlertState",
+      "description": "Deduplicated alert state recording the most recently alerted 5m bar timestamp.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastAlertedBarTime": {
+          "type": "number"
+        },
+        "lastScanResult": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "lastAlertedBarTime",
+        "lastScanResult",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JournalTrade": {
+      "title": "JournalTrade",
+      "description": "Shared live/paper executed XAU/USD signal record for the 20-Trade Validation Tracker.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "enum": ["shared-xau-desk"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "traderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "signalId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["CALL", "PUT"]
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["EMA/VWAP Pullback", "Volatility Squeeze"]
+        },
+        "session": {
+          "type": "string",
+          "enum": ["LONDON", "NY AM"]
+        },
+        "signalTimeIst": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "plannedEntry": {
+          "type": "number"
+        },
+        "actualFillPrice": {
+          "type": "number"
+        },
+        "stopLoss": {
+          "type": "number"
+        },
+        "tp1Price": {
+          "type": "number"
+        },
+        "tp2Price": {
+          "type": "number"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "TP1 + TP2 Full Win",
+            "TP1 + BE+ Protected Win",
+            "Full Stop Loss",
+            "EOD Flat",
+            "Skipped - News/Chop"
+          ]
+        },
+        "realizedPnlUsd": {
+          "type": "number"
+        },
+        "realizedR": {
+          "type": "number"
+        },
+        "followedRules": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "ownerId",
+        "traderName",
+        "direction",
+        "engine",
+        "session",
+        "signalTimeIst",
+        "plannedEntry",
+        "actualFillPrice",
+        "stopLoss",
+        "tp1Price",
+        "tp2Price",
+        "outcome",
+        "realizedPnlUsd",
+        "realizedR",
+        "followedRules",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MacroNewsEvent": {
+      "title": "MacroNewsEvent",
+      "description": "Scheduled high-impact Gold macro news catalyst for the IST Blackout Guard.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "enum": ["shared-xau-desk"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["US CPI", "US PPI", "US NFP", "US Retail Sales", "FOMC", "ECB", "BoE", "Custom"]
+        },
+        "scheduledAtIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "impact": {
+          "type": "string",
+          "enum": ["HIGH"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "ownerId",
+        "title",
+        "category",
+        "scheduledAtIso",
+        "impact",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsGuardSettings": {
+      "title": "NewsGuardSettings",
+      "description": "Shared toggle controlling whether automated Telegram alerts pause during macro news blackouts.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "enum": ["shared-xau-desk"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pauseAlertsDuringBlackout": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "ownerId",
+        "pauseAlertsDuringBlackout",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DemoWallet": {
+      "title": "DemoWallet",
+      "description": "Shared INR virtual paper trading wallet for the Demo ₹ tab.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {"type": "string", "enum": ["shared-xau-desk"]},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "startingCapitalInr": {"type": "number"},
+        "balanceInr": {"type": "number"},
+        "usdInrRate": {"type": "number"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["workspaceId", "ownerId", "startingCapitalInr", "balanceInr", "usdInrRate", "createdAt", "updatedAt"]
+    },
+    "DemoPosition": {
+      "title": "DemoPosition",
+      "description": "Open INR paper trading position linked to live XAU/USD price.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {"type": "string", "enum": ["shared-xau-desk"]},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "signalId": {"type": "string", "maxLength": 80},
+        "direction": {"type": "string", "enum": ["CALL", "PUT"]},
+        "engine": {"type": "string", "enum": ["EMA/VWAP Pullback", "Volatility Squeeze", "Manual Market"]},
+        "session": {"type": "string", "enum": ["LONDON", "NY AM", "OFF-SESSION"]},
+        "entryPrice": {"type": "number"},
+        "stopLoss": {"type": "number"},
+        "originalStopLoss": {"type": "number"},
+        "tp1Price": {"type": "number"},
+        "tp2Price": {"type": "number"},
+        "bePlusPrice": {"type": "number"},
+        "useTp2": {"type": "boolean"},
+        "tp1Hit": {"type": "boolean"},
+        "status": {"type": "string", "enum": ["OPEN", "TP1_BE_ACTIVE"]},
+        "initialQtyOz": {"type": "number"},
+        "remainingQtyOz": {"type": "number"},
+        "riskInr": {"type": "number"},
+        "marginUsedInr": {"type": "number"},
+        "usdInrRate": {"type": "number"},
+        "partialRealizedPnlInr": {"type": "number"},
+        "openedAt": {"type": "string", "format": "date-time"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "workspaceId", "ownerId", "direction", "engine", "session",
+        "entryPrice", "stopLoss", "originalStopLoss", "tp1Price", "tp2Price",
+        "bePlusPrice", "useTp2", "tp1Hit", "status", "initialQtyOz", "remainingQtyOz",
+        "riskInr", "marginUsedInr", "usdInrRate", "partialRealizedPnlInr",
+        "openedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "DemoHistoryTrade": {
+      "title": "DemoHistoryTrade",
+      "description": "Closed INR paper trade logged automatically or manually.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {"type": "string", "enum": ["shared-xau-desk"]},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "signalId": {"type": "string", "maxLength": 80},
+        "direction": {"type": "string", "enum": ["CALL", "PUT"]},
+        "engine": {"type": "string", "enum": ["EMA/VWAP Pullback", "Volatility Squeeze", "Manual Market"]},
+        "session": {"type": "string", "enum": ["LONDON", "NY AM", "OFF-SESSION"]},
+        "entryPrice": {"type": "number"},
+        "exitPrice": {"type": "number"},
+        "stopLoss": {"type": "number"},
+        "tp1Price": {"type": "number"},
+        "tp2Price": {"type": "number"},
+        "useTp2": {"type": "boolean"},
+        "tp1Hit": {"type": "boolean"},
+        "qtyOz": {"type": "number"},
+        "riskInr": {"type": "number"},
+        "realizedPnlInr": {"type": "number"},
+        "realizedR": {"type": "number"},
+        "usdInrRate": {"type": "number"},
+        "exitReason": {
+          "type": "string",
+          "enum": ["TP1 FULL", "TP1 + TP2 FULL", "TP1 + BE+", "STOP LOSS", "MANUAL CLOSE", "TP1 + MANUAL"]
+        },
+        "openedAt": {"type": "string", "format": "date-time"},
+        "closedAt": {"type": "string", "format": "date-time"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "workspaceId", "ownerId", "direction", "engine", "session",
+        "entryPrice", "exitPrice", "stopLoss", "tp1Price", "tp2Price",
+        "useTp2", "tp1Hit", "qtyOz", "riskInr", "realizedPnlInr",
+        "realizedR", "usdInrRate", "exitReason", "openedAt", "closedAt",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/config/strategy": {
+      "schema": {
+        "$ref": "#/entities/StrategySettings"
+      },
+      "description": "Active XAU-INST-FLOW preset and Step 1 session/filter configuration synced across devices."
+    },
+    "/config/news_guard": {
+      "schema": {
+        "$ref": "#/entities/NewsGuardSettings"
+      },
+      "description": "Shared preference toggling whether automated Telegram alerts pause during high-impact news blackouts."
+    },
+    "/demo_wallet/{walletId}": {
+      "schema": {
+        "$ref": "#/entities/DemoWallet"
+      },
+      "description": "Shared INR virtual paper trading wallet (`demo_wallet/shared-xau-desk`)."
+    },
+    "/demo_positions/{positionId}": {
+      "schema": {
+        "$ref": "#/entities/DemoPosition"
+      },
+      "description": "Shared open INR paper trading positions auto-evaluated against live XAU/USD price."
+    },
+    "/demo_history/{tradeId}": {
+      "schema": {
+        "$ref": "#/entities/DemoHistoryTrade"
+      },
+      "description": "Shared closed INR paper trades for performance tracking and daily/weekly Telegram recaps."
+    },
+    "/scanner/state": {
+      "schema": {
+        "$ref": "#/entities/ScannerState"
+      },
+      "description": "Deduplicated Telegram alert state (lastAlertedBarTime, lastScanAt, lastRegime, activeSignal, recentAlerts)."
+    },
+    "/journal_trades/{tradeId}": {
+      "schema": {
+        "$ref": "#/entities/JournalTrade"
+      },
+      "description": "Shared live/paper executed XAU/USD trades for the 20-Trade Validation Tracker."
+    },
+    "/macro_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/MacroNewsEvent"
+      },
+      "description": "Scheduled high-impact Gold macro catalysts (CPI, PPI, NFP, FOMC, ECB, BoE) in UTC ISO / IST."
+    },
+    "/strategySettings/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StrategySettings"
+      },
+      "description": "Per-user synced XAU-INST-FLOW strategy preset and Step 1 parameters."
+    },
+    "/journalEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/JournalEntry"
+      },
+      "description": "Per-user trade review notes and manual execution annotations."
+    },
+    "/alertState/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AlertState"
+      },
+      "description": "Per-user lastAlertedBarTime deduplication state for Telegram scanner logs."
+    }
+  }
+}

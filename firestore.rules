@@ -1,0 +1,917 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Security Primitives ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'ajaysarode2121@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHm(val) {
+      return val is string && val.size() == 5 && val.matches('^[0-2][0-9]:[0-5][0-9]$');
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidStrategySettings(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'preset',
+          'minAdx',
+          'maxEma20StretchAtr',
+          'rsiBullMax',
+          'rsiBearMin',
+          'minCloseConviction',
+          'minReclaimBodyRatio',
+          'minVolActivity',
+          'maxSpikeAtr',
+          'maxLondonSignals',
+          'maxNySignals',
+          'maxDailySignals',
+          'dailyLossBreakerR',
+          'spreadTier',
+          'londonStart',
+          'londonEnd',
+          'nyStart',
+          'nyEnd',
+          'autoFlatNy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'preset',
+          'minAdx',
+          'maxEma20StretchAtr',
+          'rsiBullMax',
+          'rsiBearMin',
+          'minCloseConviction',
+          'minReclaimBodyRatio',
+          'minVolActivity',
+          'maxSpikeAtr',
+          'slMinDollars',
+          'maxLondonSignals',
+          'maxNySignals',
+          'maxDailySignals',
+          'dailyLossBreakerR',
+          'spreadTier',
+          'londonStart',
+          'londonEnd',
+          'nyStart',
+          'nyEnd',
+          'autoFlatNy',
+          'vwapWeighting',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.preset in ['balanced', 'sniper', 'ultra']
+        && data.minAdx is number && data.minAdx >= 5 && data.minAdx <= 60
+        && data.maxEma20StretchAtr is number && data.maxEma20StretchAtr >= 0.25 && data.maxEma20StretchAtr <= 5.0
+        && data.rsiBullMax is number && data.rsiBullMax >= 50 && data.rsiBullMax <= 95
+        && data.rsiBearMin is number && data.rsiBearMin >= 5 && data.rsiBearMin <= 50
+        && data.minCloseConviction is number && data.minCloseConviction >= 0.2 && data.minCloseConviction <= 0.95
+        && data.minReclaimBodyRatio is number && data.minReclaimBodyRatio >= 0.1 && data.minReclaimBodyRatio <= 0.9
+        && data.minVolActivity is number && data.minVolActivity >= 0.1 && data.minVolActivity <= 3.0
+        && data.maxSpikeAtr is number && data.maxSpikeAtr >= 1.5 && data.maxSpikeAtr <= 10.0
+        && (!('slMinDollars' in data) || (data.slMinDollars is number && data.slMinDollars >= 2.0 && data.slMinDollars <= 50.0))
+        && data.maxLondonSignals is number && data.maxLondonSignals >= 1 && data.maxLondonSignals <= 10
+        && data.maxNySignals is number && data.maxNySignals >= 1 && data.maxNySignals <= 10
+        && data.maxDailySignals is number && data.maxDailySignals >= 1 && data.maxDailySignals <= 12
+        && data.dailyLossBreakerR is number && data.dailyLossBreakerR >= -10 && data.dailyLossBreakerR <= -0.5
+        && data.spreadTier in [1, 2, 3]
+        && isValidHm(data.londonStart)
+        && isValidHm(data.londonEnd)
+        && isValidHm(data.nyStart)
+        && isValidHm(data.nyEnd)
+        && isValidHm(data.autoFlatNy)
+        && (!('vwapWeighting' in data) || data.vwapWeighting in ['range_proxy', 'equal'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScannerState(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'lastAlertedBarTime',
+          'lastScanAt',
+          'lastRegime',
+          'lastScanResult',
+          'recentAlerts',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'lastAlertedBarTime',
+          'lastScanAt',
+          'lastRegime',
+          'lastScanResult',
+          'recentAlerts',
+          'activeSignal',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.lastAlertedBarTime is number && data.lastAlertedBarTime >= 0
+        && data.lastScanAt is string && data.lastScanAt.size() <= 64
+        && data.lastRegime is string && data.lastRegime.size() <= 40
+        && data.lastScanResult is string && data.lastScanResult.size() <= 300
+        && data.recentAlerts is list && data.recentAlerts.size() <= 10
+        && (data.recentAlerts.size() == 0 || data.recentAlerts[0] is map)
+        && (!('activeSignal' in data) || data.activeSignal == null || data.activeSignal is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDemoWallet(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'startingCapitalInr',
+          'balanceInr',
+          'usdInrRate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'startingCapitalInr',
+          'balanceInr',
+          'usdInrRate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.workspaceId == 'shared-xau-desk'
+        && isValidId(data.ownerId)
+        && data.startingCapitalInr is number && data.startingCapitalInr >= 1000 && data.startingCapitalInr <= 100000000
+        && data.balanceInr is number && data.balanceInr >= -100000000 && data.balanceInr <= 1000000000
+        && data.usdInrRate is number && data.usdInrRate >= 50 && data.usdInrRate <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDemoPosition(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'direction',
+          'engine',
+          'session',
+          'entryPrice',
+          'stopLoss',
+          'originalStopLoss',
+          'tp1Price',
+          'tp2Price',
+          'bePlusPrice',
+          'useTp2',
+          'tp1Hit',
+          'status',
+          'initialQtyOz',
+          'remainingQtyOz',
+          'riskInr',
+          'marginUsedInr',
+          'usdInrRate',
+          'partialRealizedPnlInr',
+          'openedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'signalId',
+          'direction',
+          'engine',
+          'session',
+          'entryPrice',
+          'stopLoss',
+          'originalStopLoss',
+          'tp1Price',
+          'tp2Price',
+          'bePlusPrice',
+          'useTp2',
+          'tp1Hit',
+          'status',
+          'initialQtyOz',
+          'remainingQtyOz',
+          'riskInr',
+          'marginUsedInr',
+          'usdInrRate',
+          'partialRealizedPnlInr',
+          'openedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.workspaceId == 'shared-xau-desk'
+        && isValidId(data.ownerId)
+        && (!('signalId' in data) || (data.signalId is string && data.signalId.size() <= 80))
+        && data.direction in ['CALL', 'PUT']
+        && data.engine in ['EMA/VWAP Pullback', 'Volatility Squeeze', 'Manual Market']
+        && data.session in ['LONDON', 'NY AM', 'OFF-SESSION']
+        && data.entryPrice is number && data.entryPrice > 0 && data.entryPrice <= 100000
+        && data.stopLoss is number && data.stopLoss > 0 && data.stopLoss <= 100000
+        && data.originalStopLoss is number && data.originalStopLoss > 0 && data.originalStopLoss <= 100000
+        && data.tp1Price is number && data.tp1Price > 0 && data.tp1Price <= 100000
+        && data.tp2Price is number && data.tp2Price > 0 && data.tp2Price <= 100000
+        && data.bePlusPrice is number && data.bePlusPrice > 0 && data.bePlusPrice <= 100000
+        && data.useTp2 is bool
+        && data.tp1Hit is bool
+        && data.status in ['OPEN', 'TP1_BE_ACTIVE']
+        && data.initialQtyOz is number && data.initialQtyOz > 0 && data.initialQtyOz <= 10000
+        && data.remainingQtyOz is number && data.remainingQtyOz >= 0 && data.remainingQtyOz <= 10000
+        && data.riskInr is number && data.riskInr >= 0 && data.riskInr <= 100000000
+        && data.marginUsedInr is number && data.marginUsedInr >= 0 && data.marginUsedInr <= 100000000
+        && data.usdInrRate is number && data.usdInrRate >= 50 && data.usdInrRate <= 200
+        && data.partialRealizedPnlInr is number && data.partialRealizedPnlInr >= -100000000 && data.partialRealizedPnlInr <= 100000000
+        && data.openedAt is string && data.openedAt.size() >= 10 && data.openedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDemoHistoryTrade(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'direction',
+          'engine',
+          'session',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'tp1Price',
+          'tp2Price',
+          'useTp2',
+          'tp1Hit',
+          'qtyOz',
+          'riskInr',
+          'realizedPnlInr',
+          'realizedR',
+          'usdInrRate',
+          'exitReason',
+          'openedAt',
+          'closedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'signalId',
+          'direction',
+          'engine',
+          'session',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'tp1Price',
+          'tp2Price',
+          'useTp2',
+          'tp1Hit',
+          'qtyOz',
+          'riskInr',
+          'realizedPnlInr',
+          'realizedR',
+          'usdInrRate',
+          'exitReason',
+          'openedAt',
+          'closedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.workspaceId == 'shared-xau-desk'
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (!('signalId' in data) || (data.signalId is string && data.signalId.size() <= 80))
+        && data.direction in ['CALL', 'PUT']
+        && data.engine in ['EMA/VWAP Pullback', 'Volatility Squeeze', 'Manual Market']
+        && data.session in ['LONDON', 'NY AM', 'OFF-SESSION']
+        && data.entryPrice is number && data.entryPrice > 0 && data.entryPrice <= 100000
+        && data.exitPrice is number && data.exitPrice > 0 && data.exitPrice <= 100000
+        && data.stopLoss is number && data.stopLoss > 0 && data.stopLoss <= 100000
+        && data.tp1Price is number && data.tp1Price > 0 && data.tp1Price <= 100000
+        && data.tp2Price is number && data.tp2Price > 0 && data.tp2Price <= 100000
+        && data.useTp2 is bool
+        && data.tp1Hit is bool
+        && data.qtyOz is number && data.qtyOz > 0 && data.qtyOz <= 10000
+        && data.riskInr is number && data.riskInr >= 0 && data.riskInr <= 100000000
+        && data.realizedPnlInr is number && data.realizedPnlInr >= -100000000 && data.realizedPnlInr <= 100000000
+        && data.realizedR is number && data.realizedR >= -100 && data.realizedR <= 200
+        && data.usdInrRate is number && data.usdInrRate >= 50 && data.usdInrRate <= 200
+        && data.exitReason in ['TP1 FULL', 'TP1 + TP2 FULL', 'TP1 + BE+', 'STOP LOSS', 'MANUAL CLOSE', 'TP1 + MANUAL']
+        && data.openedAt is string && data.openedAt.size() >= 10 && data.openedAt.size() <= 40
+        && data.closedAt is string && data.closedAt.size() >= 10 && data.closedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'direction',
+          'session',
+          'entryPrice',
+          'outcomeR',
+          'title',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'tradeId',
+          'direction',
+          'session',
+          'entryPrice',
+          'outcomeR',
+          'title',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (!('tradeId' in data) || (data.tradeId is string && data.tradeId.size() <= 80))
+        && data.direction in ['CALL', 'PUT']
+        && data.session in ['LONDON', 'NY AM']
+        && data.entryPrice is number && data.entryPrice >= 0 && data.entryPrice <= 100000
+        && data.outcomeR is number && data.outcomeR >= -20 && data.outcomeR <= 50
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalTrade(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'traderName',
+          'direction',
+          'engine',
+          'session',
+          'signalTimeIst',
+          'plannedEntry',
+          'actualFillPrice',
+          'stopLoss',
+          'tp1Price',
+          'tp2Price',
+          'outcome',
+          'realizedPnlUsd',
+          'realizedR',
+          'followedRules',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'traderName',
+          'signalId',
+          'direction',
+          'engine',
+          'session',
+          'signalTimeIst',
+          'plannedEntry',
+          'actualFillPrice',
+          'stopLoss',
+          'tp1Price',
+          'tp2Price',
+          'outcome',
+          'realizedPnlUsd',
+          'realizedR',
+          'followedRules',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.workspaceId == 'shared-xau-desk'
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.traderName is string && data.traderName.size() >= 1 && data.traderName.size() <= 40
+        && (!('signalId' in data) || (data.signalId is string && data.signalId.size() <= 80))
+        && data.direction in ['CALL', 'PUT']
+        && data.engine in ['EMA/VWAP Pullback', 'Volatility Squeeze']
+        && data.session in ['LONDON', 'NY AM']
+        && data.signalTimeIst is string && data.signalTimeIst.size() >= 1 && data.signalTimeIst.size() <= 64
+        && data.plannedEntry is number && data.plannedEntry >= 0 && data.plannedEntry <= 100000
+        && data.actualFillPrice is number && data.actualFillPrice >= 0 && data.actualFillPrice <= 100000
+        && data.stopLoss is number && data.stopLoss >= 0 && data.stopLoss <= 100000
+        && data.tp1Price is number && data.tp1Price >= 0 && data.tp1Price <= 100000
+        && data.tp2Price is number && data.tp2Price >= 0 && data.tp2Price <= 100000
+        && data.outcome in [
+          'TP1 + TP2 Full Win',
+          'TP1 + BE+ Protected Win',
+          'Full Stop Loss',
+          'EOD Flat',
+          'Skipped - News/Chop'
+        ]
+        && data.realizedPnlUsd is number && data.realizedPnlUsd >= -1000000 && data.realizedPnlUsd <= 1000000
+        && data.realizedR is number && data.realizedR >= -50 && data.realizedR <= 100
+        && data.followedRules is bool
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMacroEvent(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'title',
+          'category',
+          'scheduledAtIso',
+          'impact',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'title',
+          'category',
+          'scheduledAtIso',
+          'impact',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.workspaceId == 'shared-xau-desk'
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.category in ['US CPI', 'US PPI', 'US NFP', 'US Retail Sales', 'FOMC', 'ECB', 'BoE', 'Custom']
+        && data.scheduledAtIso is string && data.scheduledAtIso.size() >= 10 && data.scheduledAtIso.size() <= 40
+        && data.impact == 'HIGH'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNewsGuardSettings(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'pauseAlertsDuringBlackout',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'pauseAlertsDuringBlackout',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.workspaceId == 'shared-xau-desk'
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.pauseAlertsDuringBlackout is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertState(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'lastAlertedBarTime',
+          'lastScanResult',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'lastAlertedBarTime',
+          'lastScanResult',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.lastAlertedBarTime is number && data.lastAlertedBarTime >= 0
+        && data.lastScanResult is string && data.lastScanResult.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Collection Rules ----------
+
+    // Active global synced strategy & news-guard configuration (config/strategy & config/news_guard)
+    match /config/{docId} {
+      allow get: if isVerifiedUser()
+        && (
+          (docId == 'strategy' && (existing().ownerId == request.auth.uid || isAdmin()))
+          || (docId == 'news_guard' && (existing().workspaceId == 'shared-xau-desk' || isAdmin()))
+        );
+      allow list: if false;
+
+      allow create: if (
+          isAdmin()
+          && docId == 'strategy'
+          && isValidStrategySettings(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+        ) || (
+          isVerifiedUser()
+          && docId == 'news_guard'
+          && isValidNewsGuardSettings(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+        );
+
+      allow update: if (
+          isAdmin()
+          && docId == 'strategy'
+          && isValidStrategySettings(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'preset',
+            'minAdx',
+            'maxEma20StretchAtr',
+            'rsiBullMax',
+            'rsiBearMin',
+            'minCloseConviction',
+            'minReclaimBodyRatio',
+            'minVolActivity',
+            'maxSpikeAtr',
+            'slMinDollars',
+            'maxLondonSignals',
+            'maxNySignals',
+            'maxDailySignals',
+            'dailyLossBreakerR',
+            'spreadTier',
+            'londonStart',
+            'londonEnd',
+            'nyStart',
+            'nyEnd',
+            'autoFlatNy',
+            'vwapWeighting',
+            'updatedAt'
+          ])
+        ) || (
+          isVerifiedUser()
+          && docId == 'news_guard'
+          && isValidNewsGuardSettings(incoming())
+          && (existing().ownerId == request.auth.uid || isAdmin())
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'pauseAlertsDuringBlackout',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && (docId == 'strategy' || docId == 'news_guard');
+    }
+
+    // Shared INR Demo Paper Trading Wallet (`demo_wallet/shared-xau-desk`)
+    match /demo_wallet/{walletId} {
+      allow get: if isVerifiedUser()
+        && walletId == 'shared-xau-desk'
+        && (existing().workspaceId == 'shared-xau-desk' || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && walletId == 'shared-xau-desk'
+        && incoming().ownerId == request.auth.uid
+        && isValidDemoWallet(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && walletId == 'shared-xau-desk'
+        && (existing().workspaceId == 'shared-xau-desk' || isAdmin())
+        && isValidDemoWallet(incoming())
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'startingCapitalInr',
+          'balanceInr',
+          'usdInrRate',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && walletId == 'shared-xau-desk';
+    }
+
+    // Shared INR Demo Open Positions (`demo_positions/{positionId}`)
+    match /demo_positions/{positionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(positionId)
+        && (existing().workspaceId == 'shared-xau-desk' || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.workspaceId == 'shared-xau-desk' || resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(positionId)
+        && incoming().ownerId == request.auth.uid
+        && isValidDemoPosition(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(positionId)
+        && (existing().workspaceId == 'shared-xau-desk' || existing().ownerId == request.auth.uid || isAdmin())
+        && isValidDemoPosition(incoming())
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'stopLoss',
+          'tp1Price',
+          'tp2Price',
+          'bePlusPrice',
+          'useTp2',
+          'tp1Hit',
+          'status',
+          'remainingQtyOz',
+          'marginUsedInr',
+          'partialRealizedPnlInr',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(positionId)
+        && (existing().workspaceId == 'shared-xau-desk' || existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Shared INR Demo Closed History (`demo_history/{tradeId}`)
+    match /demo_history/{tradeId} {
+      allow get: if isVerifiedUser()
+        && isValidId(tradeId)
+        && (existing().workspaceId == 'shared-xau-desk' || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.workspaceId == 'shared-xau-desk' || resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(tradeId)
+        && isValidDemoHistoryTrade(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(tradeId)
+        && (existing().workspaceId == 'shared-xau-desk' || existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Shared Live Trade Journal (20-Trade Validation Tracker)
+    match /journal_trades/{tradeId} {
+      allow get: if isVerifiedUser()
+        && isValidId(tradeId)
+        && (existing().workspaceId == 'shared-xau-desk' || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.workspaceId == 'shared-xau-desk' || resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(tradeId)
+        && isValidJournalTrade(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(tradeId)
+        && isValidJournalTrade(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'traderName',
+          'signalId',
+          'direction',
+          'engine',
+          'session',
+          'signalTimeIst',
+          'plannedEntry',
+          'actualFillPrice',
+          'stopLoss',
+          'tp1Price',
+          'tp2Price',
+          'outcome',
+          'realizedPnlUsd',
+          'realizedR',
+          'followedRules',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(tradeId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Shared High-Impact Gold Macro News Events
+    match /macro_events/{eventId} {
+      allow get: if isVerifiedUser()
+        && isValidId(eventId)
+        && (existing().workspaceId == 'shared-xau-desk' || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.workspaceId == 'shared-xau-desk' || resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidMacroEvent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidMacroEvent(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'scheduledAtIso',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(eventId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Automated cron scanner deduplication & recent log state (scanner/state)
+    match /scanner/{docId} {
+      allow get: if isVerifiedUser() && docId == 'state' && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && docId == 'state'
+        && isValidScannerState(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && docId == 'state'
+        && isValidScannerState(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastAlertedBarTime',
+          'lastScanAt',
+          'lastRegime',
+          'lastScanResult',
+          'recentAlerts',
+          'activeSignal',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && docId == 'state';
+    }
+
+    match /strategySettings/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidStrategySettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidStrategySettings(incoming())
+        && (request.auth.uid == userId || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'preset',
+          'minAdx',
+          'maxEma20StretchAtr',
+          'rsiBullMax',
+          'rsiBearMin',
+          'minCloseConviction',
+          'minReclaimBodyRatio',
+          'minVolActivity',
+          'maxSpikeAtr',
+          'slMinDollars',
+          'maxLondonSignals',
+          'maxNySignals',
+          'maxDailySignals',
+          'dailyLossBreakerR',
+          'spreadTier',
+          'londonStart',
+          'londonEnd',
+          'nyStart',
+          'nyEnd',
+          'autoFlatNy',
+          'vwapWeighting',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /journalEntries/{entryId} {
+      allow get: if isVerifiedUser()
+        && isValidId(entryId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidJournalEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidJournalEntry(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tradeId',
+          'direction',
+          'session',
+          'entryPrice',
+          'outcomeR',
+          'title',
+          'note',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(entryId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /alertState/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidAlertState(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidAlertState(incoming())
+        && (request.auth.uid == userId || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastAlertedBarTime',
+          'lastScanResult',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+  }
+}
